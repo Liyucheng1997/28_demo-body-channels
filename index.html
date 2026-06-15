@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中医经脉穴位 3D 模型 · TCM Meridian & Acupoint Atlas</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene"></canvas>
+
+    <!-- 左侧：经络列表 -->
+    <aside id="sidebar">
+      <header>
+        <h1>经脉穴位图谱</h1>
+        <p class="subtitle">十四经 · 针灸铜人 3D</p>
+      </header>
+      <div class="search-box">
+        <input id="search" type="text" placeholder="搜索经络 / 穴位 (拼音/汉字/代码)…" />
+      </div>
+      <div id="meridian-list"></div>
+      <footer class="legend">
+        <label><input type="checkbox" id="toggle-skin" checked /> 显示人体</label>
+        <label><input type="checkbox" id="toggle-lines" checked /> 显示经络连线</label>
+        <label><input type="checkbox" id="toggle-labels" /> 显示穴位名</label>
+      </footer>
+    </aside>
+
+    <!-- 右侧：信息面板 -->
+    <aside id="info-panel" class="hidden">
+      <button id="info-close" aria-label="关闭">×</button>
+      <div id="info-content"></div>
+    </aside>
+
+    <div class="hint">拖动旋转 · 滚轮缩放 · 点击穴位查看详情 · 点击左侧经名高亮整条经络</div>
+    <div id="loading"><span>正在载入人体模型…</span></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

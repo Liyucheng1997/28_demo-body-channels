@@ -1,0 +1,18 @@
+{
+  "name": "tcm-meridian-3d",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "中医经脉穴位 3D 交互模型 / Interactive 3D model of TCM meridians and acupoints",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}
