@@ -9,21 +9,27 @@
 <body>
   <div id="app">
     <canvas id="scene"></canvas>
+    <div class="ink-wash" aria-hidden="true"></div>
+    <div class="stage-title" aria-hidden="true">
+      <span>铜人经络</span>
+      <b>气行周身</b>
+    </div>
 
     <!-- 左侧：经络列表 -->
     <aside id="sidebar">
       <header>
+        <div class="title-mark">经</div>
         <h1>经脉穴位图谱</h1>
-        <p class="subtitle">十四经 · 针灸铜人 3D</p>
+        <p class="subtitle">十四经 · 针灸铜人 · 流注可视</p>
       </header>
       <div class="search-box">
-        <input id="search" type="text" placeholder="搜索经络 / 穴位 (拼音/汉字/代码)…" />
+        <input id="search" type="text" placeholder="搜索经络、穴位、拼音或代码" />
       </div>
       <div id="meridian-list"></div>
       <footer class="legend">
-        <label><input type="checkbox" id="toggle-skin" checked /> 显示人体</label>
-        <label><input type="checkbox" id="toggle-lines" checked /> 显示经络连线</label>
-        <label><input type="checkbox" id="toggle-labels" /> 显示穴位名</label>
+        <label><input type="checkbox" id="toggle-skin" checked /><span>人体</span></label>
+        <label><input type="checkbox" id="toggle-lines" checked /><span>经脉</span></label>
+        <label><input type="checkbox" id="toggle-labels" /><span>穴名</span></label>
       </footer>
     </aside>
 
@@ -33,7 +39,7 @@
       <div id="info-content"></div>
     </aside>
 
-    <div class="hint">拖动旋转 · 滚轮缩放 · 点击穴位查看详情 · 点击左侧经名高亮整条经络</div>
+    <div class="hint">十四经脉 · 经气流注 · 腧穴详解</div>
     <div id="loading"><span>正在载入人体模型…</span></div>
   </div>
   <script type="module" src="/src/main.js"></script>
