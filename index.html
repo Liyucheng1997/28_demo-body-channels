@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>中医经脉穴位 3D 模型 · TCM Meridian & Acupoint Atlas</title>
+  <title>中医经脉穴位与针灸 3D 图谱 · TCM Meridian, Acupoint & Acupuncture Atlas</title>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -15,31 +15,54 @@
       <b>气行周身</b>
     </div>
 
-    <!-- 左侧：经络列表 -->
+    <!-- 左侧：经脉谱 / 针灸方 -->
     <aside id="sidebar">
       <header>
         <div class="title-mark">经</div>
         <h1>经脉穴位图谱</h1>
-        <p class="subtitle">十四经 · 针灸铜人 · 流注可视</p>
+        <p class="subtitle">十四经 · 针灸铜人 · 辨证处方</p>
       </header>
+
+      <div class="tabs">
+        <button class="tab-btn on" data-tab="meridian">经脉谱</button>
+        <button class="tab-btn" data-tab="rx">针灸方</button>
+      </div>
+
       <div class="search-box">
         <input id="search" type="text" placeholder="搜索经络、穴位、拼音或代码" />
       </div>
-      <div id="meridian-list"></div>
+
+      <div id="pane-meridian" class="pane">
+        <div id="meridian-list"></div>
+      </div>
+      <div id="pane-rx" class="pane hidden">
+        <div id="rx-list"></div>
+      </div>
+
       <footer class="legend">
         <label><input type="checkbox" id="toggle-skin" checked /><span>人体</span></label>
         <label><input type="checkbox" id="toggle-lines" checked /><span>经脉</span></label>
         <label><input type="checkbox" id="toggle-labels" /><span>穴名</span></label>
+        <label><input type="checkbox" id="toggle-needles" checked /><span>毫针</span></label>
       </footer>
     </aside>
 
-    <!-- 右侧：信息面板 -->
+    <!-- 右侧：穴位信息面板 -->
     <aside id="info-panel" class="hidden">
       <button id="info-close" aria-label="关闭">×</button>
       <div id="info-content"></div>
     </aside>
 
-    <div class="hint">十四经脉 · 经气流注 · 腧穴详解</div>
+    <!-- 右侧：针灸处方面板 -->
+    <aside id="rx-panel" class="hidden">
+      <button id="rx-close" aria-label="关闭">×</button>
+      <div id="rx-content"></div>
+    </aside>
+
+    <!-- 已下针清单 -->
+    <div id="needle-roster" class="hidden"></div>
+
+    <div class="hint">十四经脉 · 经气流注 · 腧穴详解 · 辨证针方</div>
     <div id="loading"><span>正在载入人体模型…</span></div>
   </div>
   <script type="module" src="/src/main.js"></script>
