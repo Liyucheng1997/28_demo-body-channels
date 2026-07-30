@@ -18,6 +18,6 @@ Thumbs.db
 .vscode/
 *.swp
 
-# 大体积人体模型：不入版本库（60MB，超过 GitHub 50MB 告警线）
-# 需自备 GLB 放到 public/models/ 并对应修改 src/main.js 的 MODEL.url
-public/models/3D铜人.glb
+# 3D铜人.glb（60MB）已入库：低于 GitHub 100MB 硬限制，Pages 可直接托管
+
+
