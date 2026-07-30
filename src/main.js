@@ -96,7 +96,7 @@ state._labelsOn = false;
 // 铜人 (Tripo 生成) 原始朝向为 +X，故绕 Y 轴旋转 -90° 使其面朝 +Z。
 // 换模型时若人物侧身或背对，改这里的 MODEL 配置即可，无须动穴位数据。
 const MODEL = {
-  url: "/models/3D铜人.glb",
+  url: "models/3D铜人.glb",
   yawDeg: -90,   // 绕 Y 轴旋转角度，使人物面朝 +Z
 };
 
