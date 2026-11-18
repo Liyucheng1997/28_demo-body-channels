@@ -5,9 +5,11 @@ import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from "three-
 import { MERIDIANS, findPoint } from "./data/meridians.js";
 import { PRESCRIPTIONS, PRESCRIPTION_INDEX, collectCodes } from "./data/prescriptions.js";
 import { NeedleManager, inferMethod } from "./needles.js";
+import { createStage } from "./stage.js";
 import {
   initUI, showPointInfo, buildMeridianList, markSelectedPoint,
   buildPrescriptionList, showPrescription, hidePrescription, markSelectedRx, showNeedleRoster,
+  setLoadingProgress, showTip,
 } from "./ui.js";
 
 // ---------------------------------------------------------------------------
@@ -25,42 +27,24 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.32;
+renderer.toneMappingExposure = 1.12;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x17140f);
-scene.fog = new THREE.FogExp2(0x17140f, 0.12);
+scene.background = new THREE.Color(0x0f0d0a);
+scene.fog = new THREE.FogExp2(0x0f0d0a, 0.085);
 
-const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.01, 100);
+const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.01, 100);
 camera.position.set(0, 1.0, 3.0);
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
+controls.dampingFactor = 0.07;
 controls.target.set(0, 0.9, 0);
 
 const clock = new THREE.Clock();
 
-// 灯光：暖色主光、玉青补光，保留铜人质感
-scene.add(new THREE.AmbientLight(0xffdca8, 0.56));
-scene.add(new THREE.HemisphereLight(0xffedd0, 0x2c2418, 1.35));
-const key = new THREE.DirectionalLight(0xffd9a0, 2.15);
-key.position.set(2, 4.2, 3);
-scene.add(key);
-const fill = new THREE.DirectionalLight(0x9fe0ce, 0.78);
-fill.position.set(-3, 2, -2);
-scene.add(fill);
-const frontal = new THREE.DirectionalLight(0xffc06f, 1.22);
-frontal.position.set(0, 1.7, 3.4);
-scene.add(frontal);
-const rim = new THREE.DirectionalLight(0xd34b36, 0.52);
-rim.position.set(0, 1.8, -3);
-scene.add(rim);
-
-// 地面网格
-const grid = new THREE.GridHelper(4, 20, 0x9b7a42, 0x2d2820);
-grid.material.transparent = true;
-grid.material.opacity = 0.32;
-scene.add(grid);
+// 环境反射、布光、台座、辉光后期与镜头运动都在 stage.js
+const stage = createStage({ renderer, scene, camera, controls });
 
 // ---------------------------------------------------------------------------
 // 全局状态
@@ -83,6 +67,7 @@ const state = {
   activePattern: 0,
   activeSymptoms: [],
   needlesOn: true,
+  stage,
 };
 scene.add(state.lineGroup, state.pointGroup, state.labelGroup);
 state._labelsOn = false;
@@ -98,6 +83,7 @@ state._labelsOn = false;
 const MODEL = {
   url: "models/3D铜人.glb",
   yawDeg: -90,   // 绕 Y 轴旋转角度，使人物面朝 +Z
+  bytes: 62.7e6, // 服务器不回 Content-Length 时（如 gzip）用于估算载入进度
 };
 
 const loader = new GLTFLoader();
@@ -128,19 +114,27 @@ loader.load(
     model.traverse((o) => {
       if (o.isMesh) {
         state.bodyMeshes.push(o);
-        // 保留铜人自带贴图，仅压暗并调金属感，令穴位与毫针清晰可辨
-        const tex = o.material?.map || null;
-        o.material = new THREE.MeshStandardMaterial({
-          map: tex,
-          color: tex ? 0xc98f4a : 0xd19045,
-          emissive: 0x4a2d12,
-          emissiveIntensity: 0.34,
-          roughness: 0.44,
-          metalness: 0.5,
-          transparent: true,
-          opacity: 0.9,
-          depthWrite: true,
+        // 铜人自带 basecolor / 粗糙度 / 法线三张贴图，须全部保留：
+        // 肌理与铸造痕都在法线和粗糙度里，只留底色贴图便成了一尊光滑的塑料人。
+        // 金属度不取贴图而统一给高值，配合环境反射才有「铜」的质感。
+        const src = o.material || {};
+        const aniso = renderer.capabilities.getMaxAnisotropy();
+        for (const t of [src.map, src.normalMap, src.roughnessMap]) if (t) t.anisotropy = aniso;
+        o.material = new THREE.MeshPhysicalMaterial({
+          map: src.map || null,
+          normalMap: src.normalMap || null,
+          normalScale: new THREE.Vector2(1.15, 1.15),
+          roughnessMap: src.roughnessMap || null,
+          color: src.map ? 0xe2a565 : 0xc98a45,
+          roughness: src.roughnessMap ? 0.78 : 0.42,
+          metalness: 0.82,
+          clearcoat: 0.12,
+          clearcoatRoughness: 0.45,
+          emissive: 0x2a1608,
+          emissiveIntensity: 0.25,
         });
+        o.castShadow = true;
+        o.receiveShadow = true;
         o.frustumCulled = false;
         o.renderOrder = -1;
         // BVH：把 132 穴的体表吸附从数十秒降到毫秒
@@ -148,9 +142,7 @@ loader.load(
       }
     });
 
-    controls.target.set(0, state.H * 0.5, 0);
-    camera.position.set(0, state.H * 0.55, state.H * 1.8);
-    controls.update();
+    stage.setHeight(state.H);
 
     buildLimbProfile();   // 须在建穴之前：四肢穴的吸附依赖肢体中心线
     buildAcupoints();
@@ -163,15 +155,14 @@ loader.load(
     applyHighlight();
     document.getElementById("loading").classList.add("done");
   },
-  undefined,
+  // 模型 60MB：给出真实进度，免得用户对着一句「正在载入」干等
+  (xhr) => setLoadingProgress(xhr.loaded / (xhr.total || MODEL.bytes)),
   (err) => {
-    // 人体模型体积大，未纳入版本库（见 .gitignore），故新克隆的仓库须自备模型
     console.error(`模型载入失败：${MODEL.url}`, err);
     document.getElementById("loading").innerHTML =
-      `<span>模型载入失败：${MODEL.url}<br><br>` +
-      `本仓库未包含人体模型（体积过大）。<br>` +
-      `请将站立人体 GLB 放入 <code>public/models/</code>，<br>` +
-      `并修改 <code>src/main.js</code> 顶部的 <code>MODEL.url</code>。<br>` +
+      `<span class="load-error">模型载入失败：${MODEL.url}<br><br>` +
+      `请确认 <code>public/models/</code> 下有站立人体 GLB，<br>` +
+      `或修改 <code>src/main.js</code> 顶部的 <code>MODEL.url</code>。<br>` +
       `要求：直立、Y 为身高方向、面朝 +Z（可用 MODEL.yawDeg 校正朝向）。</span>`;
   }
 );
@@ -360,30 +351,36 @@ function makeLabel(text, color) {
   canvas.width = w;
   canvas.height = 68;
   ctx.font = "bold 42px 'Microsoft YaHei', 'SimSun', serif";
-  ctx.fillStyle = "rgba(22,18,13,0.82)";
-  ctx.fillRect(0, 0, w, 68);
+  ctx.beginPath();
+  ctx.roundRect(1.5, 1.5, w - 3, 65, 32);
+  ctx.fillStyle = "rgba(20,16,12,0.86)";
+  ctx.fill();
   ctx.strokeStyle = color;
   ctx.lineWidth = 3;
-  ctx.strokeRect(1.5, 1.5, w - 3, 65);
-  ctx.fillStyle = "#fff7df";
+  ctx.stroke();
+  ctx.fillStyle = "#efe4c4";
   ctx.textBaseline = "middle";
   ctx.fillText(text, 17, 36);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  const s = state.H * 0.00042;
+  // sizeAttenuation: false —— 名牌恒为屏幕上约 22px 高，镜头推近看穴时不会糊成一面墙
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, sizeAttenuation: false }));
+  const s = 0.00028;
   sprite.scale.set(w * s, 68 * s, 1);
   sprite.renderOrder = 999;
   return sprite;
 }
 
-function makeFlowMaterial(color, phase) {
+// 经气流注：一串沿经脉前行的光珠，头亮尾曳（彗尾），间距按经脉长度折算，
+// 故长如膀胱经、短如心经，光珠的疏密与行速看起来一致。
+function makeFlowMaterial(color, phase, beads) {
   const uniforms = {
     uColor: { value: color.clone() },
     uTime: { value: 0 },
     uOpacity: { value: 0.58 },
     uActive: { value: 1.0 },
     uPhase: { value: phase },
+    uBeads: { value: beads },
   };
 
   const material = new THREE.ShaderMaterial({
@@ -391,7 +388,6 @@ function makeFlowMaterial(color, phase) {
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -405,14 +401,16 @@ function makeFlowMaterial(color, phase) {
       uniform float uOpacity;
       uniform float uActive;
       uniform float uPhase;
+      uniform float uBeads;
       varying vec2 vUv;
 
       void main() {
-        float qi = 0.5 + 0.5 * sin((vUv.x * 2.0 - uTime * 0.24 + uPhase) * 6.2831853);
-        float bead = pow(0.5 + 0.5 * sin((vUv.x * 3.0 - uTime * 0.45 + uPhase) * 6.2831853), 14.0);
-        float edge = smoothstep(0.5, 0.0, abs(vUv.y - 0.5));
-        float alpha = uOpacity * edge * (0.5 + qi * 0.18 + bead * (0.18 + uActive * 0.12));
-        vec3 glow = uColor * (0.92 + qi * 0.12 + bead * 0.3);
+        float h = fract(vUv.x * uBeads - uTime * 0.22 + uPhase);
+        float tail = pow(h, 7.0);
+        float head = smoothstep(0.9, 1.0, h);
+        float ends = smoothstep(0.0, 0.015, vUv.x) * smoothstep(1.0, 0.985, vUv.x);
+        float alpha = uOpacity * ends * (0.34 + tail * 0.5 + head * (0.5 + uActive * 0.5));
+        vec3 glow = mix(uColor, vec3(1.0, 0.96, 0.86), head * 0.6) * (0.8 + tail * 0.4 + head * 0.9);
         gl_FragColor = vec4(glow, alpha);
       }
     `,
@@ -423,8 +421,8 @@ function makeFlowMaterial(color, phase) {
 }
 
 function buildAcupoints() {
-  const sphereGeo = new THREE.SphereGeometry(state.H * 0.006, 16, 16);
-  const ringGeo = new THREE.TorusGeometry(state.H * 0.0085, state.H * 0.0012, 8, 24);
+  const sphereGeo = new THREE.SphereGeometry(state.H * 0.0052, 20, 16);
+  const ringGeo = new THREE.TorusGeometry(state.H * 0.0078, state.H * 0.0009, 8, 32);
 
   for (const m of MERIDIANS) {
     const color = new THREE.Color(m.color);
@@ -456,13 +454,13 @@ function buildAcupoints() {
         const mat = new THREE.MeshStandardMaterial({
           color,
           emissive: color,
-          emissiveIntensity: 0.55,
+          emissiveIntensity: 0.42,
           roughness: 0.28,
           metalness: 0.18,
         });
         const mesh = new THREE.Mesh(sphereGeo, mat);
         mesh.position.copy(world);
-        mesh.userData = { meridian: m, point: p, pointKey, baseColor: color };
+        mesh.userData = { meridian: m, point: p, pointKey, baseColor: color, normal: normal.clone(), side: effSide };
         state.pointGroup.add(mesh);
         state.pointMeshes.push(mesh);
 
@@ -478,12 +476,12 @@ function buildAcupoints() {
         );
         ring.position.copy(world);
         ring.lookAt(world.clone().add(normal));
-        ring.userData = { meridian: m, point: p, pointKey, isHalo: true };
+        ring.userData = { meridian: m, point: p, pointKey, isHalo: true, base: 1, phase: Math.random() * 6.28 };
         state.pointGroup.add(ring);
 
         const labelText = p.code === p.name ? p.name : `${p.code} ${p.name}`;
         const label = makeLabel(labelText, m.color);
-        label.position.copy(world).add(new THREE.Vector3(0, state.H * 0.018, 0));
+        label.position.copy(world).add(new THREE.Vector3(0, state.H * 0.016, 0)).addScaledVector(normal, state.H * 0.01);
         label.userData = { meridianId: m.id, pointKey };
         state.labelGroup.add(label);
       }
@@ -492,8 +490,9 @@ function buildAcupoints() {
       if (!m.noLine && linePts.length > 1) {
         const curve = new THREE.CatmullRomCurve3(linePts);
         const segments = Math.max(48, linePts.length * 28);
-        const geo = new THREE.TubeGeometry(curve, segments, state.H * 0.0027, 8, false);
-        const line = new THREE.Mesh(geo, makeFlowMaterial(color, Math.random()));
+        const geo = new THREE.TubeGeometry(curve, segments, state.H * 0.0022, 8, false);
+        const beads = Math.max(1, Math.round(curve.getLength() / (state.H * 0.3)));
+        const line = new THREE.Mesh(geo, makeFlowMaterial(color, Math.random(), beads));
         line.userData = { meridianId: m.id };
         line.renderOrder = 3;
         state.lineGroup.add(line);
@@ -508,20 +507,31 @@ function buildAcupoints() {
 const pointer = new THREE.Vector2();
 let hovered = null;
 
+const pointerPx = { x: 0, y: 0, downX: 0, downY: 0, inside: false };
+
 function onPointerMove(e) {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  pointerPx.x = e.clientX;
+  pointerPx.y = e.clientY;
+  pointerPx.inside = true;
+  if (hovered) showTip(hovered.userData, pointerPx.x, pointerPx.y);
 }
 
 function pickPoint() {
   raycaster.far = Infinity;
   raycaster.setFromCamera(pointer, camera);
   const hits = raycaster.intersectObjects(state.pointMeshes, false);
-  return hits.length ? hits[0].object : null;
+  for (const h of hits) if (h.object.visible) return h.object;
+  return null;
 }
 
 canvas.addEventListener("pointermove", onPointerMove);
-canvas.addEventListener("click", () => {
+canvas.addEventListener("pointerleave", () => { pointerPx.inside = false; });
+canvas.addEventListener("pointerdown", (e) => { pointerPx.downX = e.clientX; pointerPx.downY = e.clientY; });
+canvas.addEventListener("click", (e) => {
+  // 拖动旋转后松手也会触发 click，位移过大即视为拖动而非点选
+  if (Math.hypot(e.clientX - pointerPx.downX, e.clientY - pointerPx.downY) > 5) return;
   const obj = pickPoint();
   if (obj) selectPoint(obj.userData.meridian, obj.userData.point);
 });
@@ -534,18 +544,52 @@ function onSelectMeridian(id) {
   state.activePointKey = null;
   markSelectedPoint(null);
   applyHighlight();
+  if (state.activeMeridian) faceMeridian(state.activeMeridian);
 }
 
+// 从列表 / 处方芯片选穴：镜头飞过去（穴在背后也看得见）
 function onSelectPoint(meridian, point) {
   selectPoint(meridian, point);
+  focusPoint(`${meridian.id}:${point.code}`);
 }
 
+// 在模型上直接点选：镜头已对着它，不再挪动
 function selectPoint(meridian, point) {
   state.activeMeridian = meridian.id;
   state.activePointKey = `${meridian.id}:${point.code}`;
   markSelectedPoint(state.activePointKey);
   showPointInfo(meridian, point);
   applyHighlight();
+}
+
+// pointKey 形如 "LU:LU1"，镜像侧为 "LU:LU1:R"。
+// 不可用 startsWith 判断：LU1 会把 LU10、LU11 一并算进去。
+function isPointKey(key, active) {
+  return Boolean(active) && (key === active || key === `${active}:R`);
+}
+
+function focusPoint(pointKey) {
+  const mesh = state.pointMeshes.find((m) => m.userData.pointKey === pointKey);
+  if (!mesh) return;
+  const n = mesh.userData.normal.clone();
+  n.y = THREE.MathUtils.clamp(n.y, -0.15, 0.55); // 头顶、足底之穴不取正上/正下视角
+  if (n.lengthSq() < 0.05) n.set(0, 0.3, 1);
+  // 正中线上的穴（任督）镜头略偏一侧，立体感更好
+  if (mesh.userData.side === 0) n.x += 0.22;
+  stage.flyTo(mesh.position, n, state.H * 0.85);
+}
+
+// 选经：转到该经所行的那一面（膀胱经、督脉在背，胆经在侧）
+function faceMeridian(id) {
+  const dir = new THREE.Vector3();
+  for (const m of state.pointMeshes) {
+    if (m.userData.meridian.id === id && m.userData.side >= 0) dir.add(m.userData.normal);
+  }
+  dir.y = 0;
+  if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1);
+  dir.normalize();
+  dir.y = 0.1;
+  stage.flyTo(stage.home.target, dir, stage.home.dist);
 }
 
 function applyHighlight() {
@@ -562,20 +606,19 @@ function applyHighlight() {
     if (rxCodes) meridianOn = inRx;
     else meridianOn = !active || child.userData.meridian?.id === active;
 
-    // pointKey 含镜像后缀，比较前缀即可
-    const pointOn = activePoint && child.userData.pointKey.startsWith(activePoint);
+    const pointOn = isPointKey(child.userData.pointKey, activePoint);
     child.visible = meridianOn;
 
     if (child.userData.isHalo) {
       child.material.opacity = activePoint ? (pointOn ? 0.58 : 0.17) : inRx ? 0.5 : 0.34;
-      child.scale.setScalar(pointOn ? 1.8 : inRx ? 1.5 : active && meridianOn ? 1.32 : 1);
+      child.userData.base = pointOn ? 1.5 : inRx ? 1.4 : active && meridianOn ? 1.25 : 1;
       continue;
     }
     child.material.opacity = activePoint && !pointOn ? 0.5 : 1;
-    child.material.emissiveIntensity = pointOn ? 1.05 : inRx ? 0.85 : 0.58;
+    child.material.emissiveIntensity = pointOn ? 1.0 : inRx ? 0.75 : 0.42;
     child.material.transparent = true;
     child.material.depthWrite = true;
-    child.scale.setScalar(pointOn ? 2.35 : inRx ? 1.6 : active && meridianOn ? 1.45 : 1);
+    child.scale.setScalar(pointOn ? 1.7 : inRx ? 1.5 : active && meridianOn ? 1.3 : 1);
   }
 
   for (const line of state.lineGroup.children) {
@@ -596,13 +639,43 @@ function applyHighlight() {
   for (const label of state.labelGroup.children) {
     const code = label.userData.pointKey.split(":")[1];
     if (rxCodes) {
-      label.visible = rxCodes.has(code) && (state._labelsOn || Boolean(activePoint && label.userData.pointKey.startsWith(activePoint)));
+      label.visible = rxCodes.has(code) && (state._labelsOn || isPointKey(label.userData.pointKey, activePoint));
       continue;
     }
     label.visible = activePoint
-      ? label.userData.pointKey.startsWith(activePoint)
+      ? isPointKey(label.userData.pointKey, activePoint)
       : state._labelsOn && (!active || label.userData.meridianId === active);
   }
+
+  updateRipples();
+  // 正在细看某穴或某方时不自转，免得看着看着它转走了
+  stage.rig.hold = Boolean(activePoint || rxCodes);
+}
+
+// 选中之穴：一圈圈向外荡开的涟漪（左右各一）
+const ripples = [];
+function updateRipples() {
+  const targets = state.activePointKey
+    ? state.pointMeshes.filter((m) => m.visible && isPointKey(m.userData.pointKey, state.activePointKey))
+    : [];
+  while (ripples.length < targets.length * 2) {
+    const r = new THREE.Mesh(
+      new THREE.RingGeometry(state.H * 0.0095, state.H * 0.0112, 40),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    );
+    r.renderOrder = 5;
+    scene.add(r);
+    ripples.push(r);
+  }
+  ripples.forEach((r, i) => {
+    const t = targets[Math.floor(i / 2)];
+    r.visible = Boolean(t);
+    if (!t) return;
+    r.position.copy(t.position);
+    r.lookAt(t.position.clone().add(t.userData.normal));
+    r.material.color.copy(t.userData.baseColor).lerp(new THREE.Color(0xfff2d0), 0.45);
+    r.userData.phase = (i % 2) * 0.5;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -685,6 +758,25 @@ function renderPrescription() {
   showNeedleRoster(items, rx.name);
 }
 
+// 侧栏与右侧面板占掉的屏幕：告知舞台，让铜人居于余下区域正中
+const appEl = document.getElementById("app");
+const insetEls =["sidebar", "info-panel", "rx-panel"].map((id) => document.getElementById(id));
+function measureInsets() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const ins = { left: 0, right: 0, top: 0, bottom: 0 };
+  for (const el of insetEls) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || r.right <= 0 || r.left >= w || r.bottom <= 0 || r.top >= h) continue;
+    if (r.width > w * 0.7) {
+      // 窄屏：面板横贯上下
+      if (r.top < h / 2) ins.top = Math.max(ins.top, r.bottom);
+      else ins.bottom = Math.max(ins.bottom, h - r.top);
+    } else if (r.left < w / 2) ins.left = Math.max(ins.left, r.right);
+    else ins.right = Math.max(ins.right, w - r.left);
+  }
+  return ins;
+}
+
 // ---------------------------------------------------------------------------
 // UI 钩子
 // ---------------------------------------------------------------------------
@@ -699,6 +791,15 @@ initUI(state, {
     state.needlesOn = v;
     state.needles?.setVisible(v);
   },
+  onView: (name) => {
+    if (name === "home") {
+      state.activePointKey = null;
+      markSelectedPoint(null);
+      applyHighlight();
+      stage.setView("front");
+    } else stage.setView(name);
+  },
+  onAutoRotate: (v) => { stage.rig.autoRotate = v; },
 });
 
 // ---------------------------------------------------------------------------
@@ -706,35 +807,59 @@ initUI(state, {
 // ---------------------------------------------------------------------------
 function animate() {
   requestAnimationFrame(animate);
+  frame();
+}
+
+function frame(forceDt) {
   // getDelta() 会顺带累加 elapsedTime，故须先取 delta 再读 elapsed，
   // 否则 getElapsedTime() 已消费掉本帧增量，dt 恒为 0、进针动画不会推进。
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const dt = forceDt ?? Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
 
   for (const material of state.flowMaterials) {
     material.uniforms.uTime.value = elapsed;
   }
-  controls.update();
+  const ins = measureInsets();
+  stage.setInsets(ins);
+  // 视角条与铜人共用一条中轴
+  const shift = Math.round((ins.left - ins.right) / 2);
+  if (shift !== state._shift) {
+    state._shift = shift;
+    appEl.style.setProperty("--stage-shift", `${shift}px`);
+  }
+  stage.update(elapsed, dt);
   state.needles?.update(elapsed, dt);
 
-  // hover 高亮
-  const obj = pickPoint();
+  // 穴位光环的呼吸
+  for (const c of state.pointGroup.children) {
+    const u = c.userData;
+    if (u.isHalo && c.visible) c.scale.setScalar(u.base * (1 + 0.13 * Math.sin(elapsed * 2.1 + u.phase)));
+  }
+  // 选中穴的涟漪
+  for (const r of ripples) {
+    if (!r.visible) continue;
+    const k = (elapsed * 0.55 + r.userData.phase) % 1;
+    r.scale.setScalar(1 + k * 3.2);
+    r.material.opacity = (1 - k) * (1 - k) * 0.9;
+  }
+
+  // hover 高亮 + 穴名浮签
+  const obj = pointerPx.inside && !stage.isFlying() ? pickPoint() : null;
   if (obj !== hovered) {
     if (hovered) applyHighlight();
     hovered = obj;
-    if (hovered && !hovered.userData.pointKey.startsWith(state.activePointKey || " ")) {
-      hovered.scale.setScalar(2.0);
+    if (hovered && !isPointKey(hovered.userData.pointKey, state.activePointKey)) {
+      hovered.scale.setScalar(1.8);
     }
-    canvas.style.cursor = obj ? "pointer" : "default";
+    showTip(hovered?.userData || null, pointerPx.x, pointerPx.y);
+    canvas.style.cursor = obj ? "pointer" : "";
   }
-  renderer.render(scene, camera);
+  stage.render();
 }
 animate();
 
-window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+window.addEventListener("resize", () => stage.resize(window.innerWidth, window.innerHeight));
+
+if (import.meta.env.DEV) window.__atlas = { state, scene, camera, renderer, frame }; // 仅开发期调试用
 
 export { state };

@@ -157,6 +157,14 @@ export function showPointInfo(meridian, point) {
     </section>`;
   panel.classList.remove("hidden");
   panel.scrollTop = 0;
+  replay(c);
+}
+
+// 内容换新时重播分节入场动画
+function replay(el) {
+  el.classList.remove("enter");
+  void el.offsetWidth;
+  el.classList.add("enter");
 }
 
 // ---------------------------------------------------------------------------
@@ -180,6 +188,9 @@ function pointChip(item, role) {
 export function showPrescription(rx, state) {
   const panel = document.getElementById("rx-panel");
   const c = document.getElementById("rx-content");
+  const isNewRx = c.dataset.rx !== rx.id;
+  const keepScroll = isNewRx ? 0 : panel.scrollTop;
+  c.dataset.rx = rx.id;
   const pIdx = state.activePattern;
 
   const mainChips = (rx.main || []).map((i) => pointChip(i, "main")).join("");
@@ -269,7 +280,9 @@ export function showPrescription(rx, state) {
 
   panel.classList.remove("hidden");
   document.getElementById("info-panel").classList.add("hidden");
-  panel.scrollTop = 0;
+  // 切换证型 / 勾选随症配穴只是同一方内的小改动：保持滚动位置，也不重播动画
+  panel.scrollTop = keepScroll;
+  if (isNewRx) replay(c);
 }
 
 export function hidePrescription() {
@@ -313,8 +326,63 @@ export function showNeedleRoster(items, rxName) {
 // ---------------------------------------------------------------------------
 // 初始化：标签切换、开关、搜索
 // ---------------------------------------------------------------------------
+export function setLoadingProgress(ratio) {
+  const pct = Math.max(0, Math.min(1, ratio || 0));
+  const fill = document.getElementById("load-fill");
+  const label = document.getElementById("load-pct");
+  if (fill) fill.style.transform = `scaleX(${pct})`;
+  if (label) label.textContent = pct >= 1 ? "贴穴布经…" : `${Math.round(pct * 100)}%`;
+}
+
+// 悬停浮签：不必点开就知道这是哪个穴
+export function showTip(data, x, y) {
+  const tip = document.getElementById("tip");
+  if (!data) {
+    tip.classList.add("hidden");
+    return;
+  }
+  const { point, meridian } = data;
+  if (tip.dataset.key !== data.pointKey) {
+    tip.dataset.key = data.pointKey;
+    const code = point.code === point.name ? "奇穴" : point.code;
+    tip.innerHTML = `<i style="background:${meridian.color}"></i><b>${point.name}</b><span>${code} · ${meridian.name}</span>`;
+  }
+  tip.classList.remove("hidden");
+  const w = tip.offsetWidth, pad = 12;
+  const left = Math.min(window.innerWidth - w - pad, Math.max(pad, x + 16));
+  tip.style.transform = `translate(${left}px, ${Math.max(pad, y - 40)}px)`;
+}
+
 export function initUI(state, h = {}) {
   handlers = { ...handlers, ...h };
+
+  // 视角条
+  document.querySelectorAll("#viewbar [data-view]").forEach((btn) => {
+    btn.addEventListener("click", () => handlers.onView?.(btn.dataset.view));
+  });
+  const rot = document.getElementById("vb-rotate");
+  rot.addEventListener("click", () => {
+    const on = !rot.classList.contains("on");
+    rot.classList.toggle("on", on);
+    rot.setAttribute("aria-pressed", String(on));
+    handlers.onAutoRotate?.(on);
+  });
+
+  // 侧栏收起（小屏上把舞台让给铜人）
+  document.getElementById("sidebar-toggle").addEventListener("click", () => {
+    document.getElementById("app").classList.toggle("sidebar-collapsed");
+  });
+
+  // Esc：先关穴位面板，再关处方
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const info = document.getElementById("info-panel");
+    if (!info.classList.contains("hidden")) info.classList.add("hidden");
+    else if (!document.getElementById("rx-panel").classList.contains("hidden")) {
+      hidePrescription();
+      handlers.onClearPrescription?.();
+    }
+  });
 
   document.getElementById("info-close").addEventListener("click", () => {
     document.getElementById("info-panel").classList.add("hidden");
@@ -340,6 +408,7 @@ export function initUI(state, h = {}) {
 
   document.getElementById("toggle-skin").addEventListener("change", (e) => {
     if (state.model) state.model.visible = e.target.checked;
+    state.stage?.refreshShadow();
   });
   document.getElementById("toggle-lines").addEventListener("change", (e) => {
     state.lineGroup.visible = e.target.checked;
@@ -367,6 +436,8 @@ export function initUI(state, h = {}) {
         });
         group.style.display = any ? "" : "none";
       });
+      document.getElementById("empty-rx").classList.toggle(
+        "hidden", [...document.querySelectorAll(".rx-group")].some((g) => g.style.display !== "none"));
       return;
     }
 
@@ -382,6 +453,8 @@ export function initUI(state, h = {}) {
       item.style.display = !q || anyMatch || nameHit ? "" : "none";
       item.classList.toggle("expanded", Boolean(q) || item.classList.contains("active"));
     });
+    document.getElementById("empty-meridian").classList.toggle(
+      "hidden", [...document.querySelectorAll(".meridian-item")].some((g) => g.style.display !== "none"));
   }
   search.addEventListener("input", applySearch);
 }

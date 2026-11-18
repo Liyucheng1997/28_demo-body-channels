@@ -11,12 +11,13 @@
     <canvas id="scene"></canvas>
     <div class="ink-wash" aria-hidden="true"></div>
     <div class="stage-title" aria-hidden="true">
-      <span>铜人经络</span>
       <b>气行周身</b>
+      <span>针灸铜人 · 十四经</span>
     </div>
 
     <!-- 左侧：经脉谱 / 针灸方 -->
     <aside id="sidebar">
+      <button id="sidebar-toggle" aria-label="收起或展开侧栏" title="收起 / 展开侧栏"><i></i></button>
       <header>
         <div class="title-mark">经</div>
         <h1>经脉穴位图谱</h1>
@@ -34,9 +35,11 @@
 
       <div id="pane-meridian" class="pane">
         <div id="meridian-list"></div>
+        <p class="empty hidden" id="empty-meridian">没有匹配的经脉或穴位</p>
       </div>
       <div id="pane-rx" class="pane hidden">
         <div id="rx-list"></div>
+        <p class="empty hidden" id="empty-rx">没有匹配的处方</p>
       </div>
 
       <footer class="legend">
@@ -62,8 +65,27 @@
     <!-- 已下针清单 -->
     <div id="needle-roster" class="hidden"></div>
 
-    <div class="hint">十四经脉 · 经气流注 · 腧穴详解 · 辨证针方</div>
-    <div id="loading"><span>正在载入人体模型…</span></div>
+    <!-- 视角条 -->
+    <nav id="viewbar" aria-label="视角">
+      <button data-view="front" title="正面">正</button>
+      <button data-view="back" title="背面">背</button>
+      <button data-view="left" title="身体左侧">左</button>
+      <button data-view="right" title="身体右侧">右</button>
+      <span class="vb-sep"></span>
+      <button id="vb-rotate" class="on" title="闲置时缓缓自转" aria-pressed="true">自转</button>
+      <button data-view="home" title="取消选中并回到正面全身">复位</button>
+    </nav>
+
+    <!-- 悬停穴名浮签 -->
+    <div id="tip" class="hidden"></div>
+
+    <div id="loading">
+      <div class="load-box">
+        <div class="load-seal">经</div>
+        <div class="load-text">铜人入场<small id="load-pct">0%</small></div>
+        <div class="load-bar"><i id="load-fill"></i></div>
+      </div>
+    </div>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>
