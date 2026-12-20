@@ -171,7 +171,7 @@ export class NeedleManager {
   clear() {
     for (const n of this.needles) {
       this.group.remove(n.root);
-      n.root.traverse((o) => { if (o.isMesh && o.material?.dispose && o.material !== this.steelMat) o.material.dispose(); });
+      n.root.traverse((o) => { if ((o.isMesh || o.isSprite) && o.material?.dispose && o.material !== this.steelMat) o.material.dispose(); });
     }
     this.needles = [];
   }
@@ -244,7 +244,7 @@ export class NeedleManager {
     // 得气/温热辉光：穴位处的一点光晕
     const glowMat = new THREE.SpriteMaterial({
       map: this.glowTex, color: style.glow, transparent: true, opacity: 0.0,
-      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true,
     });
     const glow = new THREE.Sprite(glowMat);
     glow.renderOrder = 998;

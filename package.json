@@ -7,13 +7,19 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node scripts/check.mjs",
+    "model": "node scripts/model.mjs"
   },
   "dependencies": {
+    "lucide": "^0.468.0",
     "three": "^0.169.0",
     "three-mesh-bvh": "^0.9.11"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.1.1",
+    "@gltf-transform/extensions": "^4.1.1",
+    "meshoptimizer": "^0.22.0",
     "vite": "^5.4.0"
   }
 }

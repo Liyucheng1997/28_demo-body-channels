@@ -1,92 +1,105 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>中医经脉穴位与针灸 3D 图谱 · TCM Meridian, Acupoint & Acupuncture Atlas</title>
-  <link rel="stylesheet" href="/src/style.css" />
-</head>
-<body>
-  <div id="app">
-    <canvas id="scene"></canvas>
-    <div class="ink-wash" aria-hidden="true"></div>
-    <div class="stage-title" aria-hidden="true">
-      <b>气行周身</b>
-      <span>针灸铜人 · 十四经</span>
-    </div>
-
-    <!-- 左侧：经脉谱 / 针灸方 -->
-    <aside id="sidebar">
-      <button id="sidebar-toggle" aria-label="收起或展开侧栏" title="收起 / 展开侧栏"><i></i></button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>经络穴位图谱 · Meridian Atlas</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
       <header>
-        <div class="title-mark">经</div>
-        <h1>经脉穴位图谱</h1>
-        <p class="subtitle">十四经 · 针灸铜人 · 辨证处方</p>
+        <div class="logo" aria-hidden="true">醫</div>
+        <h1>经络穴位图谱</h1>
+
+        <div class="actions">
+          <button id="favorites"><i data-lucide="bookmark"></i>我的收藏</button>
+          <button id="quiz"><i data-lucide="graduation-cap"></i>穴位自测</button>
+          <button id="help" title="使用说明与参考资料" aria-label="使用说明与参考资料">
+            <i data-lucide="circle-help"></i>
+          </button>
+        </div>
       </header>
-
-      <div class="tabs">
-        <button class="tab-btn on" data-tab="meridian">经脉谱</button>
-        <button class="tab-btn" data-tab="rx">针灸方</button>
+      <div id="field"><div class="axis"></div></div>
+      <canvas id="scene" aria-label="可旋转的人体经络模型"></canvas>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <aside id="sidebar">
+        <div class="tabs">
+          <button class="tab-btn on" data-tab="meridian"><i data-lucide="route"></i>经络图谱</button>
+          <button class="tab-btn" data-tab="rx"><i data-lucide="scroll-text"></i>针灸方</button>
+        </div>
+        <div class="search-box">
+          <i data-lucide="search"></i
+          ><input id="search" type="search" aria-label="搜索" placeholder="搜索经络、穴位、拼音或代码" /><kbd
+            >/</kbd
+          >
+        </div>
+        <div id="pane-meridian" class="pane">
+          <button id="all" class="on"><i data-lucide="layers"></i>全部经络<small>132 穴</small></button>
+          <div id="meridian-list"></div>
+          <p class="empty hidden" id="empty-meridian">未找到匹配的经络或穴位</p>
+        </div>
+        <div id="pane-rx" class="pane hidden">
+          <div id="rx-list"></div>
+          <p class="empty hidden" id="empty-rx">未找到匹配的针灸方</p>
+        </div>
+        <footer><i data-lucide="info"></i>仅供学习参考，请勿自行施针</footer>
+      </aside>
+      <button id="sidebar-toggle" aria-label="经络目录" title="展开或收起目录">
+        <i data-lucide="panel-left"></i>
+      </button>
+      <div id="scene-tools">
+        <button id="material" class="bronze" title="切换雕塑材质">
+          <span></span><b>青铜</b><i data-lucide="chevrons-up-down"></i>
+        </button>
+        <button id="layers" aria-expanded="false">
+          <i data-lucide="layers"></i>图层<i data-lucide="chevron-down"></i>
+        </button>
+        <div id="options" hidden>
+          <label>人体模型<input type="checkbox" id="toggle-skin" checked /></label>
+          <label>经络连线<input type="checkbox" id="toggle-lines" checked /></label>
+          <label>穴位标记<input type="checkbox" id="toggle-points" checked /></label>
+          <label>穴名引线<input type="checkbox" id="toggle-labels" checked /></label>
+          <label>针灸演示<input type="checkbox" id="toggle-needles" checked /></label>
+        </div>
       </div>
-
-      <div class="search-box">
-        <input id="search" type="text" placeholder="搜索经络、穴位、拼音或代码" />
+      <div id="status"><strong>全身总览</strong><small>十四经 · 经外奇穴</small></div>
+      <details id="overview" hidden></details>
+      <div id="zoom">
+        <button id="plus" title="放大"><i data-lucide="plus"></i></button>
+        <button id="minus" title="缩小"><i data-lucide="minus"></i></button>
+        <button data-view="home" title="重置图谱"><i data-lucide="rotate-ccw"></i></button>
+        <button id="fullscreen" title="切换全屏"><i data-lucide="maximize"></i></button>
       </div>
-
-      <div id="pane-meridian" class="pane">
-        <div id="meridian-list"></div>
-        <p class="empty hidden" id="empty-meridian">没有匹配的经脉或穴位</p>
-      </div>
-      <div id="pane-rx" class="pane hidden">
-        <div id="rx-list"></div>
-        <p class="empty hidden" id="empty-rx">没有匹配的处方</p>
-      </div>
-
-      <footer class="legend">
-        <label><input type="checkbox" id="toggle-skin" checked /><span>人体</span></label>
-        <label><input type="checkbox" id="toggle-lines" checked /><span>经脉</span></label>
-        <label><input type="checkbox" id="toggle-labels" /><span>穴名</span></label>
-        <label><input type="checkbox" id="toggle-needles" checked /><span>毫针</span></label>
-      </footer>
-    </aside>
-
-    <!-- 右侧：穴位信息面板 -->
-    <aside id="info-panel" class="hidden">
-      <button id="info-close" aria-label="关闭">×</button>
-      <div id="info-content"></div>
-    </aside>
-
-    <!-- 右侧：针灸处方面板 -->
-    <aside id="rx-panel" class="hidden">
-      <button id="rx-close" aria-label="关闭">×</button>
-      <div id="rx-content"></div>
-    </aside>
-
-    <!-- 已下针清单 -->
-    <div id="needle-roster" class="hidden"></div>
-
-    <!-- 视角条 -->
-    <nav id="viewbar" aria-label="视角">
-      <button data-view="front" title="正面">正</button>
-      <button data-view="back" title="背面">背</button>
-      <button data-view="left" title="身体左侧">左</button>
-      <button data-view="right" title="身体右侧">右</button>
-      <span class="vb-sep"></span>
-      <button id="vb-rotate" class="on" title="闲置时缓缓自转" aria-pressed="true">自转</button>
-      <button data-view="home" title="取消选中并回到正面全身">复位</button>
-    </nav>
-
-    <!-- 悬停穴名浮签 -->
-    <div id="tip" class="hidden"></div>
-
-    <div id="loading">
-      <div class="load-box">
-        <div class="load-seal">经</div>
-        <div class="load-text">铜人入场<small id="load-pct">0%</small></div>
-        <div class="load-bar"><i id="load-fill"></i></div>
+      <nav id="viewbar" aria-label="视角">
+        <button data-view="front" class="on">正面</button><button data-view="back">背面</button>
+        <button data-view="left">左侧</button><button data-view="right">右侧</button>
+        <button id="vb-rotate" aria-pressed="false"><i data-lucide="rotate-3d"></i>自转</button>
+      </nav>
+      <aside id="info-panel" class="hidden detail">
+        <button id="info-close" aria-label="关闭详情"><i data-lucide="x"></i></button>
+        <div id="info-content"></div>
+      </aside>
+      <aside id="rx-panel" class="hidden detail">
+        <button id="rx-close" aria-label="关闭针灸方"><i data-lucide="x"></i></button>
+        <div id="rx-content"></div>
+      </aside>
+      <div id="needle-roster" class="hidden"></div>
+      <div id="tip" class="hidden"></div>
+      <dialog id="dialog">
+        <form method="dialog">
+          <button title="关闭"><i data-lucide="x"></i></button>
+        </form>
+        <div id="sheet"></div>
+      </dialog>
+      <div id="loading">
+        <div>
+          正在载入图谱 <small id="load-pct">0%</small>
+          <div class="load-bar"><i id="load-fill"></i></div>
+        </div>
       </div>
     </div>
-  </div>
-  <script type="module" src="/src/main.js"></script>
-</body>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

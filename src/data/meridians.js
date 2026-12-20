@@ -26,7 +26,7 @@ export const MERIDIANS = [
   // ========================= 手太阴肺经 =========================
   {
     id: "LU", name: "手太阴肺经", nameEn: "Lung Meridian (LU)",
-    organ: "肺", element: "金", color: "#e0b84c", flow: "寅时 3–5 时", bilateral: true,
+    organ: "肺", element: "金", color: "#efae43", flow: "寅时 3–5 时", bilateral: true,
     summary:
       "起于中焦，下络大肠，还循胃口，上膈属肺，从肺系横出腋下，沿上肢内侧前缘下行，止于拇指桡侧端。主一身之气，司呼吸，朝百脉，主治咳喘、胸痛及经脉所过的上肢病症。",
     classic: { source: "《灵枢·经脉》", text: "肺手太阴之脉，起于中焦，下络大肠，还循胃口，上膈属肺。从肺系横出腋下，下循臑内，行少阴心主之前，下肘中，循臂内上骨下廉，入寸口，上鱼，循鱼际，出大指之端。" },
@@ -69,7 +69,7 @@ export const MERIDIANS = [
   // ========================= 手阳明大肠经 =========================
   {
     id: "LI", name: "手阳明大肠经", nameEn: "Large Intestine Meridian (LI)",
-    organ: "大肠", element: "金", color: "#d98c5f", flow: "卯时 5–7 时", bilateral: true,
+    organ: "大肠", element: "金", color: "#ff885a", flow: "卯时 5–7 时", bilateral: true,
     summary:
       "起于食指桡侧端，沿上肢外侧前缘上行，经肩、颈、面颊，止于对侧鼻旁。主治头面五官疾患、热病及经脉所过部位病症，与肺相表里。",
     classic: { source: "《灵枢·经脉》", text: "大肠手阳明之脉，起于大指次指之端，循指上廉，出合谷两骨之间……上循臑外前廉，上肩……上颈贯颊，入下齿中，还出挟口，交人中，左之右、右之左，上挟鼻孔。" },
@@ -116,7 +116,7 @@ export const MERIDIANS = [
   // ========================= 足阳明胃经 =========================
   {
     id: "ST", name: "足阳明胃经", nameEn: "Stomach Meridian (ST)",
-    organ: "胃", element: "土", color: "#d9b44a", flow: "辰时 7–9 时", bilateral: true,
+    organ: "胃", element: "土", color: "#f27949", flow: "辰时 7–9 时", bilateral: true,
     summary:
       "起于鼻翼旁，环口绕唇，循喉咙下行，过胸腹（前正中线旁开），沿下肢外侧前缘下行，止于第 2 趾外侧端。多气多血之经，主治胃肠病、头面五官病、神志病及经脉所过部位病症。",
     classic: { source: "《灵枢·经脉》", text: "胃足阳明之脉，起于鼻……下循鼻外，入上齿中……循喉咙，入缺盆，下膈属胃络脾……下膝膑中，下循胫外廉，下足跗，入中指内间。" },
@@ -203,7 +203,7 @@ export const MERIDIANS = [
   // ========================= 足太阴脾经 =========================
   {
     id: "SP", name: "足太阴脾经", nameEn: "Spleen Meridian (SP)",
-    organ: "脾", element: "土", color: "#c8a45c", flow: "巳时 9–11 时", bilateral: true,
+    organ: "脾", element: "土", color: "#b69bed", flow: "巳时 9–11 时", bilateral: true,
     summary:
       "起于足大趾内侧端，沿下肢内侧前缘上行，过腹胸，止于胁部。主运化、统血，主治脾胃病、妇科病、前阴病及经脉所过部位病症。",
     classic: { source: "《灵枢·经脉》", text: "脾足太阴之脉，起于大指之端，循指内侧白肉际……上踝内前廉，上腨内，循胫骨后……入腹属脾络胃，上膈，挟咽，连舌本，散舌下。" },
@@ -251,7 +251,7 @@ export const MERIDIANS = [
   // ========================= 手少阴心经 =========================
   {
     id: "HT", name: "手少阴心经", nameEn: "Heart Meridian (HT)",
-    organ: "心", element: "火", color: "#d94f4f", flow: "午时 11–13 时", bilateral: true,
+    organ: "心", element: "火", color: "#fa5864", flow: "午时 11–13 时", bilateral: true,
     summary:
       "起于心中，出属心系，下络小肠；其直行者从心系上肺，出腋下，沿上肢内侧后缘下行，止于小指桡侧端。主血脉、主神明，主治心、胸、神志病及经脉所过部位病症。",
     classic: { source: "《灵枢·经脉》", text: "心手少阴之脉，起于心中，出属心系，下膈络小肠……从心系上挟咽，系目系……下出腋下，下循臑内后廉……循小指之内，出其端。" },
@@ -328,7 +328,7 @@ export const MERIDIANS = [
   // ========================= 足太阳膀胱经 =========================
   {
     id: "BL", name: "足太阳膀胱经", nameEn: "Bladder Meridian (BL)",
-    organ: "膀胱", element: "水", color: "#5f7fd9", flow: "申时 15–17 时", bilateral: true,
+    organ: "膀胱", element: "水", color: "#6a9cfa", flow: "申时 15–17 时", bilateral: true,
     summary:
       "起于目内眦，上额交巅，从头下项，挟脊背两侧下行（背部分两条侧线，分布脏腑背俞穴），过臀及下肢后侧，止于足小趾外侧端。十四经中穴位最多，主治头面五官病、项背腰下肢病及背俞穴所属脏腑病症。",
     classic: { source: "《灵枢·经脉》", text: "膀胱足太阳之脉，起于目内眦，上额交巅……从巅入络脑，还出别下项，循肩膊内，挟脊抵腰中……贯臀……循京骨，至小指外侧。" },
@@ -470,7 +470,7 @@ export const MERIDIANS = [
   // ========================= 足少阴肾经 =========================
   {
     id: "KI", name: "足少阴肾经", nameEn: "Kidney Meridian (KI)",
-    organ: "肾", element: "水", color: "#4a6fb0", flow: "酉时 17–19 时", bilateral: true,
+    organ: "肾", element: "水", color: "#5485d4", flow: "酉时 17–19 时", bilateral: true,
     summary:
       "起于足小趾下，斜走足心，出内踝，沿下肢内侧后缘上行，过腹胸（近前正中线），止于锁骨下。主藏精、主水、纳气，主治妇科、前阴、肾、肺、咽喉病及经脉所过部位病症。",
     classic: { source: "《灵枢·经脉》", text: "肾足少阴之脉，起于小指之下，邪走足心……上腨内，出腘内廉，上股内后廉，贯脊属肾络膀胱……入肺中，循喉咙，挟舌本。" },
@@ -509,7 +509,7 @@ export const MERIDIANS = [
   // ========================= 手厥阴心包经 =========================
   {
     id: "PC", name: "手厥阴心包经", nameEn: "Pericardium Meridian (PC)",
-    organ: "心包", element: "火", color: "#c25fa0", flow: "戌时 19–21 时", bilateral: true,
+    organ: "心包", element: "火", color: "#df68ab", flow: "戌时 19–21 时", bilateral: true,
     summary:
       "起于胸中，出属心包络，下膈历络三焦；其支从胸出胁，上抵腋下，沿上肢内侧中线下行，止于中指尖。代心受邪，主治心、胸、胃、神志病及经脉所过部位病症。",
     classic: { source: "《灵枢·经脉》", text: "心主手厥阴心包络之脉，起于胸中，出属心包络，下膈，历络三焦……入肘中，下臂行两筋之间，入掌中，循中指，出其端。" },
@@ -548,7 +548,7 @@ export const MERIDIANS = [
   // ========================= 手少阳三焦经 =========================
   {
     id: "TE", name: "手少阳三焦经", nameEn: "Triple Energizer Meridian (TE)",
-    organ: "三焦", element: "火", color: "#5fc2b0", flow: "亥时 21–23 时", bilateral: true,
+    organ: "三焦", element: "火", color: "#35bcb6", flow: "亥时 21–23 时", bilateral: true,
     summary:
       "起于无名指尺侧端，沿上肢外侧中线上行，绕肩、上项，系耳，至眉梢。主气化、通行元气与水道，主治头、耳、目、咽喉、胸胁病、热病及经脉所过部位病症，与心包相表里。",
     classic: { source: "《灵枢·经脉》", text: "三焦手少阳之脉，起于小指次指之端……循臑外上肩……系耳后，直上出耳上角……至目锐眦。" },
@@ -595,7 +595,7 @@ export const MERIDIANS = [
   // ========================= 足少阳胆经 =========================
   {
     id: "GB", name: "足少阳胆经", nameEn: "Gallbladder Meridian (GB)",
-    organ: "胆", element: "木", color: "#7cb342", flow: "子时 23–1 时", bilateral: true,
+    organ: "胆", element: "木", color: "#8fc341", flow: "子时 23–1 时", bilateral: true,
     summary:
       "起于目外眦，循头侧（绕耳、行头侧少阳部），下颈过肩，沿胸胁、下肢外侧中线下行，止于第 4 趾外侧端。主治头侧、目、耳、咽喉、胸胁病及经脉所过部位病症，与肝相表里。",
     classic: { source: "《灵枢·经脉》", text: "胆足少阳之脉，起于目锐眦，上抵头角，下耳后，循颈……以下胸中，贯膈络肝属胆，循胁里……出膝外廉，下外辅骨之前……出小指次指之端。" },
@@ -675,7 +675,7 @@ export const MERIDIANS = [
   // ========================= 足厥阴肝经 =========================
   {
     id: "LR", name: "足厥阴肝经", nameEn: "Liver Meridian (LR)",
-    organ: "肝", element: "木", color: "#4caf72", flow: "丑时 1–3 时", bilateral: true,
+    organ: "肝", element: "木", color: "#35b577", flow: "丑时 1–3 时", bilateral: true,
     summary:
       "起于足大趾外侧端，沿下肢内侧中线（内踝上 8 寸后与脾经交叉行于中线）上行，绕阴器，过小腹，分布胁肋，上连目系、达巅顶。主疏泄、藏血，主治肝胆病、妇科、前阴病及经脉所过部位病症。",
     classic: { source: "《灵枢·经脉》", text: "肝足厥阴之脉，起于大指丛毛之际，上循足跗上廉……循股阴，入毛中，过阴器，抵小腹……布胁肋……连目系，上出额，与督脉会于巅。" },
@@ -718,7 +718,7 @@ export const MERIDIANS = [
   // ========================= 督脉 =========================
   {
     id: "DU", name: "督脉", nameEn: "Governing Vessel (GV / DU)",
-    organ: "奇经", element: "—", color: "#c0623c", flow: "—", bilateral: false,
+    organ: "奇经", element: "—", color: "#de6b49", flow: "—", bilateral: false,
     summary:
       "行于腰背正中，总督一身之阳经，为「阳脉之海」。起于胞中，下出会阴，沿脊柱正中上行，至项后入脑，上巅，循额，止于上唇系带。主治神志病、热病、脊柱及头脑病症。",
     classic: { source: "《难经·二十八难》", text: "督脉者，起于下极之俞，并于脊里，上至风府，入属于脑。" },
@@ -778,7 +778,7 @@ export const MERIDIANS = [
   // ========================= 任脉 =========================
   {
     id: "REN", name: "任脉", nameEn: "Conception Vessel (CV / REN)",
-    organ: "奇经", element: "—", color: "#5fb0d9", flow: "—", bilateral: false,
+    organ: "奇经", element: "—", color: "#339ee2", flow: "—", bilateral: false,
     summary:
       "行于胸腹正中，总任一身之阴经，为「阴脉之海」。起于胞中，下出会阴，沿前正中线上行至下唇。主治腹、胸、颈、头面的局部病症及相应内脏疾患，与生殖、任养胎元密切相关。",
     classic: { source: "《素问·骨空论》", text: "任脉者，起于中极之下，以上毛际，循腹里，上关元，至咽喉，上颐循面入目。" },
